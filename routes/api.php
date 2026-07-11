@@ -98,6 +98,8 @@ Route::middleware(['auth:sanctum', 'role:store_owner', 'store.active'])
         Route::get('/sales-returns',                  [SalesReturnController::class, 'index']);
         Route::post('/sales-returns',                 [SalesReturnController::class, 'store']);
         Route::get('/sales-returns/{id}',             [SalesReturnController::class, 'show']);
+        Route::put('/sales-returns/{id}',             [SalesReturnController::class, 'update']);
+        Route::delete('/sales-returns/{id}',          [SalesReturnController::class, 'destroy']);
 
         // ── فواتير الشراء ─────────────────────────────────────────
         Route::get('/purchase-invoices',              [PurchaseInvoiceController::class, 'index']);
@@ -116,6 +118,8 @@ Route::middleware(['auth:sanctum', 'role:store_owner', 'store.active'])
         Route::get('/purchase-returns',               [PurchaseReturnController::class, 'index']);
         Route::post('/purchase-returns',              [PurchaseReturnController::class, 'store']);
         Route::get('/purchase-returns/{id}',          [PurchaseReturnController::class, 'show']);
+        Route::put('/purchase-returns/{id}',          [PurchaseReturnController::class, 'update']);
+        Route::delete('/purchase-returns/{id}',       [PurchaseReturnController::class, 'destroy']);
 
         // ── المدفوعات ─────────────────────────────────────────────
         Route::post('/payments/customer',             [PaymentController::class, 'collectFromCustomer']);

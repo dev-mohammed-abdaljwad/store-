@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api\SuperAdmin;
 
 use App\Domain\Store\DTOs\CreateSalesReturnDTO;
+use App\Domain\Store\DTOs\UpdateSalesReturnDTO;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\SalesReturn\StoreSalesReturnRequest;
+use App\Http\Requests\Api\V1\SalesReturn\UpdateSalesReturnRequest;
 use App\Models\SalesReturn;
 use App\Services\SalesReturnService;
 use Illuminate\Http\JsonResponse;
@@ -48,5 +50,35 @@ class SalesReturnController extends Controller
             ->findOrFail($id);
 
         return response()->json($return);
+    }
+
+    public function update(UpdateSalesReturnRequest $request, int $id): JsonResponse
+    {
+        $dto = UpdateSalesReturnDTO::fromArray(
+            data: $request->validated(),
+            returnId: $id,
+            storeId: Auth::user()->getStoreId(),
+            updatedBy: Auth::id(),
+        );
+
+        $return = $this->salesReturnService->update($dto);
+
+        return response()->json([
+            'message' => 'تم تعديل مرتجع البيع بنجاح.',
+            'return' => $return,
+        ]);
+    }
+
+    public function destroy(int $id): JsonResponse
+    {
+        $return = $this->salesReturnService->delete(
+            storeId: Auth::user()->getStoreId(),
+            returnId: $id,
+        );
+
+        return response()->json([
+            'message' => 'تم حذف مرتجع البيع بنجاح.',
+            'return' => $return,
+        ]);
     }
 }
