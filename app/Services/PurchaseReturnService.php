@@ -40,11 +40,14 @@ class PurchaseReturnService
                 ]);
             }
 
+            $returnDate = !blank($dto->returnDate) ? $dto->returnDate : date('Y-m-d');
+
             $return = PurchaseReturn::create([
                 'store_id' => $dto->storeId,
                 'supplier_id' => $dto->supplierId,
                 'purchase_invoice_id' => $dto->purchaseInvoiceId,
-                'return_number' => PurchaseReturn::generateNumber($dto->storeId),
+                'return_number' => $dto->returnNumber,
+                'return_date' => $returnDate,
                 'total_amount' => $total,
                 'refund_amount' => $refund,
                 'remaining_amount' => round($total - $refund, 2),
@@ -106,7 +109,7 @@ class PurchaseReturnService
                     'reference_type' => 'purchase_return',
                     'reference_id' => $return->id,
                     'description' => "استلام نقدية من المورد - مرتجع {$return->return_number}",
-                    'transaction_date' => today(),
+                    'transaction_date' => $returnDate,
                     'created_by' => $dto->createdBy,
                 ]);
 
@@ -175,7 +178,8 @@ class PurchaseReturnService
                 'refund_amount' => $r->refund_amount,
                 'remaining_amount' => $r->remaining_amount,
                 'items_count' => $r->items_count,
-                'date' => optional($r->created_at)->format('Y-m-d'),
+                'date' => optional($r->return_date ?? $r->created_at)->format('Y-m-d'),
+                'return_date' => optional($r->return_date ?? $r->created_at)->format('Y-m-d'),
             ]);
     }
 

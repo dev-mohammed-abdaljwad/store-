@@ -32,6 +32,13 @@ class StorePurchaseReturnRequest extends FormRequest
                         ->where('supplier_id', $this->input('supplier_id'))
                         ->whereNull('deleted_at')),
             ],
+            'return_number' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('purchase_returns', 'return_number')->where('store_id', $storeId),
+            ],
+            'return_date' => ['nullable', 'date'],
             'refund_amount' => ['nullable', 'numeric', 'min:0'],
             'notes' => ['nullable', 'string'],
             'items' => ['required', 'array', 'min:1'],

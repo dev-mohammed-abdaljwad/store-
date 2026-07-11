@@ -12,6 +12,8 @@ final class CreateSalesReturnDTO
         public readonly array $items,
         public readonly float $refundAmount,
         public readonly int $createdBy,
+        public readonly ?string $returnNumber = null,
+        public readonly ?string $returnDate = null,
         public readonly ?string $notes = null,
     ) {}
 
@@ -33,6 +35,8 @@ final class CreateSalesReturnDTO
             items: $items,
             refundAmount: (float) ($data['refund_amount'] ?? 0),
             createdBy: $createdBy,
+            returnNumber: $data['return_number'] ?? null,
+            returnDate: $data['return_date'] ?? null,
             notes: $data['notes'] ?? null,
         );
     }

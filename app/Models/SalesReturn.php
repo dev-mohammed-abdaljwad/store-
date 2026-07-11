@@ -16,6 +16,7 @@ class SalesReturn extends Model
         'customer_id',
         'sales_invoice_id',
         'return_number',
+        'return_date',
         'total_amount',
         'refund_amount',
         'remaining_amount',
@@ -27,6 +28,7 @@ class SalesReturn extends Model
         'total_amount' => 'float',
         'refund_amount' => 'float',
         'remaining_amount' => 'float',
+        'return_date' => 'date',
     ];
 
     public function customer(): BelongsTo

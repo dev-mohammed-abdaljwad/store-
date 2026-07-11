@@ -40,11 +40,14 @@ class SalesReturnService
                 ]);
             }
 
+            $returnDate = !blank($dto->returnDate) ? $dto->returnDate : date('Y-m-d');
+
             $return = SalesReturn::create([
                 'store_id' => $dto->storeId,
                 'customer_id' => $dto->customerId,
                 'sales_invoice_id' => $dto->salesInvoiceId,
-                'return_number' => SalesReturn::generateNumber($dto->storeId),
+                'return_number' => $dto->returnNumber,
+                'return_date' => $returnDate,
                 'total_amount' => $total,
                 'refund_amount' => $refund,
                 'remaining_amount' => round($total - $refund, 2),
@@ -106,7 +109,7 @@ class SalesReturnService
                     'reference_type' => 'sales_return',
                     'reference_id' => $return->id,
                     'description' => "رد نقدية للعميل - مرتجع {$return->return_number}",
-                    'transaction_date' => today(),
+                    'transaction_date' => $returnDate,
                     'created_by' => $dto->createdBy,
                 ]);
 
@@ -175,7 +178,8 @@ class SalesReturnService
                 'refund_amount' => $r->refund_amount,
                 'remaining_amount' => $r->remaining_amount,
                 'items_count' => $r->items_count,
-                'date' => optional($r->created_at)->format('Y-m-d'),
+                'date' => optional($r->return_date ?? $r->created_at)->format('Y-m-d'),
+                'return_date' => optional($r->return_date ?? $r->created_at)->format('Y-m-d'),
             ]);
     }
 
