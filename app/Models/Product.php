@@ -16,7 +16,21 @@ class Product extends Model
         'store_id',
         'category_id',
         'name',
+        'product_type',
     ];
+
+    protected $casts = [
+        'product_type' => 'string',
+    ];
+
+    // أنواع المنتج
+    public const TYPE_FINISHED  = 'finished_product';
+    public const TYPE_RAW       = 'raw_material';
+    public const TYPE_SUPPLY    = 'supply';
+
+    public function isFinished(): bool  { return $this->product_type === self::TYPE_FINISHED; }
+    public function isRawMaterial(): bool { return $this->product_type === self::TYPE_RAW; }
+    public function isSupply(): bool    { return $this->product_type === self::TYPE_SUPPLY; }
 
     // ── Relationships ────────────────────────────────────────────
 

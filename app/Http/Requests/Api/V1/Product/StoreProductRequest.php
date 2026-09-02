@@ -33,6 +33,7 @@ class StoreProductRequest extends FormRequest
                         ->whereNull('deleted_at')),
             ],
             'name' => ['required', 'string', 'max:255'],
+            'product_type' => ['nullable', 'string', 'in:finished_product,raw_material,supply'],
         ];
     }
 
@@ -44,6 +45,7 @@ class StoreProductRequest extends FormRequest
             'name.required' => 'الاسم مطلوب',
             'name.string' => 'الاسم يجب أن يكون نص',
             'name.max' => 'الاسم يجب أن يكون 255 حرف',
+            'product_type.in' => 'نوع المنتج غير صحيح.',
         ];
     }
 }

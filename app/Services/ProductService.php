@@ -20,9 +20,10 @@ class ProductService
                 ->findOrFail($data['category_id']);
 
             $product = Product::create([
-                'store_id'    => $storeId,
-                'category_id' => $data['category_id'],
-                'name'        => $data['name'],
+                'store_id'     => $storeId,
+                'category_id'  => $data['category_id'],
+                'name'         => $data['name'],
+                'product_type' => $data['product_type'] ?? Product::TYPE_FINISHED,
             ]);
 
             Category::query()
@@ -42,14 +43,15 @@ class ProductService
 
         return DB::transaction(function () use ($productId, $data, $storeId) {
             $variant = ProductVariant::create([
-                'store_id' => $storeId,
-                'product_id' => $productId,
-                'name' => $data['name'],
-                'sku' => $data['sku'] ?? null,
-                'purchase_price' => $data['purchase_price'],
-                'sale_price' => $data['sale_price'],
+                'store_id'            => $storeId,
+                'product_id'          => $productId,
+                'name'                => $data['name'],
+                'sku'                 => $data['sku'] ?? null,
+                'purchase_price'      => $data['purchase_price'],
+                'sale_price'          => $data['sale_price'],
+                'units_per_pack'      => $data['units_per_pack'] ?? null,
                 'low_stock_threshold' => $data['low_stock_threshold'] ?? 0,
-                'is_active' => $data['is_active'] ?? true,
+                'is_active'           => $data['is_active'] ?? true,
             ]);
 
             $this->cacheService->invalidateProductsDropdown($storeId);
@@ -64,12 +66,13 @@ class ProductService
 
         return DB::transaction(function () use ($variant, $data, $storeId) {
             $variant->update([
-                'name' => $data['name'] ?? $variant->name,
-                'sku' => $data['sku'] ?? $variant->sku,
-                'purchase_price' => $data['purchase_price'] ?? $variant->purchase_price,
-                'sale_price' => $data['sale_price'] ?? $variant->sale_price,
+                'name'                => $data['name'] ?? $variant->name,
+                'sku'                 => $data['sku'] ?? $variant->sku,
+                'purchase_price'      => $data['purchase_price'] ?? $variant->purchase_price,
+                'sale_price'          => $data['sale_price'] ?? $variant->sale_price,
+                'units_per_pack'      => array_key_exists('units_per_pack', $data) ? $data['units_per_pack'] : $variant->units_per_pack,
                 'low_stock_threshold' => $data['low_stock_threshold'] ?? $variant->low_stock_threshold,
-                'is_active' => $data['is_active'] ?? $variant->is_active,
+                'is_active'           => $data['is_active'] ?? $variant->is_active,
             ]);
 
             $this->cacheService->invalidateProductsDropdown($storeId);
@@ -102,7 +105,11 @@ class ProductService
                 ->whereKey($data['category_id'])
                 ->findOrFail($data['category_id']);
 
-            $product->update($data);
+            $product->update([
+                'category_id'  => $data['category_id'],
+                'name'         => $data['name'],
+                'product_type' => $data['product_type'] ?? $product->product_type,
+            ]);
 
             $newCategoryId = (int) $product->category_id;
 

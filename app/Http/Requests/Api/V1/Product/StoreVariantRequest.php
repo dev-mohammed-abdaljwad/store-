@@ -16,10 +16,12 @@ class StoreVariantRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:100'],
             'sku' => ['nullable', 'string', 'max:100'],
-            'purchase_price' => ['required', 'numeric', 'min:0'],
-            'sale_price' => ['required', 'numeric', 'min:0'],
+            'purchase_price'      => ['required', 'numeric', 'min:0'],
+            'sale_price'          => ['required', 'numeric', 'min:0'],
+            'units_per_pack'      => ['nullable', 'numeric', 'gt:0'],
             'low_stock_threshold' => ['nullable', 'integer', 'min:0'],
-            'is_active' => ['nullable', 'boolean'],
+            'is_active'           => ['nullable', 'boolean'],
+            'stock_unit'          => ['nullable', 'string', 'max:50'],
         ];
     }
 

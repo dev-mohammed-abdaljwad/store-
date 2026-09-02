@@ -33,6 +33,7 @@ class UpdateProductRequest extends FormRequest
                         ->whereNull('deleted_at')),
             ],
             'name' => ['required', 'string', 'max:255'],
+            'product_type' => ['nullable', 'string', 'in:finished_product,raw_material,supply'],
         ];
     }
 

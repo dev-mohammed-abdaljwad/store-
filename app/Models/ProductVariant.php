@@ -19,15 +19,18 @@ class ProductVariant extends Model
         'sku',
         'purchase_price',
         'sale_price',
+        'units_per_pack',
         'low_stock_threshold',
         'is_active',
+        'stock_unit',
     ];
 
     protected $casts = [
-        'purchase_price' => 'float',
-        'sale_price' => 'float',
+        'purchase_price'     => 'float',
+        'sale_price'         => 'float',
+        'units_per_pack'     => 'float',
         'low_stock_threshold' => 'integer',
-        'is_active' => 'boolean',
+        'is_active'          => 'boolean',
     ];
 
     public function product(): BelongsTo
@@ -48,6 +51,17 @@ class ProductVariant extends Model
     public function purchaseInvoiceItems(): HasMany
     {
         return $this->hasMany(PurchaseInvoiceItem::class, 'variant_id');
+    }
+
+    /** وصفة الإنتاج (BOM) لهذا المنتج المصنَّع */
+    public function bomItems(): HasMany
+    {
+        return $this->hasMany(ProductBomItem::class, 'variant_id');
+    }
+
+    public function isManufactured(): bool
+    {
+        return $this->bomItems()->exists();
     }
 
     public function getCurrentStockAttribute(): float

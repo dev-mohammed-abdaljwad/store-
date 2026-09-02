@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\SuperAdmin\CategoryController;
 use App\Http\Controllers\Api\SuperAdmin\CashController;
 use App\Http\Controllers\Api\SuperAdmin\CustomerController;
 use App\Http\Controllers\Api\SuperAdmin\InventoryController;
+use App\Http\Controllers\Api\SuperAdmin\ManufacturingController;
 use App\Http\Controllers\Api\SuperAdmin\PaymentController;
 use App\Http\Controllers\Api\SuperAdmin\ProductController;
 use App\Http\Controllers\Api\SuperAdmin\AttachmentController;
@@ -136,4 +137,16 @@ Route::middleware(['auth:sanctum', 'role:store_owner', 'store.active'])
         Route::post('/cash/opening-balance',          [CashController::class, 'openingBalance']);
         Route::get('/cash/balance',                   [CashController::class, 'currentBalance']);
         Route::get('/cash/daily-report',              [CashController::class, 'dailyReport']);
+
+        // ── التصنيع ──────────────────────────────────────────────
+        Route::get('/manufacturing',                         [ManufacturingController::class, 'index']);
+        Route::post('/manufacturing',                        [ManufacturingController::class, 'store']);
+        Route::get('/manufacturing/{id}',                   [ManufacturingController::class, 'show']);
+        Route::put('/manufacturing/{id}',                   [ManufacturingController::class, 'update']);
+        Route::post('/manufacturing/{id}/cancel',           [ManufacturingController::class, 'cancel']);
+        Route::delete('/manufacturing/{id}',                [ManufacturingController::class, 'destroy']);
+
+        // ── BOM (وصفة الإنتاج) ────────────────────────────────────
+        Route::get('/products/variants/{variantId}/bom',    [ManufacturingController::class, 'getBom']);
+        Route::post('/products/variants/{variantId}/bom',   [ManufacturingController::class, 'saveBom']);
     });
