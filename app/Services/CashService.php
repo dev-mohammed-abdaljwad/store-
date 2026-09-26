@@ -47,19 +47,24 @@ class CashService
         $totalOut = (float) ($totals->total_out ?? 0);
 
         $transactionsQuery = DB::table('cash_transactions')
-            ->select(['type', 'amount', 'description', 'created_at'])
+            ->select(['id', 'type', 'amount', 'description', 'reference_type', 'reference_id', 'transaction_date', 'created_at'])
             ->where('store_id', $storeId)
             ->where('transaction_date', $date)
-            ->orderBy('created_at');
+            ->orderBy('created_at', 'desc');
 
         $transactions = ($fast
             ? $transactionsQuery->simplePaginate($perPage)
             : $transactionsQuery->paginate($perPage))
             ->through(fn($t) => [
-                'type'        => CashTransactionType::from($t->type)->label(),
-                'amount'      => $t->amount,
-                'description' => $t->description,
-                'time'        => \Carbon\Carbon::parse($t->created_at)->format('H:i'),
+                'id'             => $t->id,
+                'raw_type'       => $t->type,
+                'type'           => CashTransactionType::from($t->type)->label(),
+                'amount'         => (float) $t->amount,
+                'description'    => $t->description,
+                'reference_type' => $t->reference_type,
+                'reference_id'   => $t->reference_id,
+                'transaction_date' => $t->transaction_date,
+                'time'           => \Carbon\Carbon::parse($t->created_at)->format('H:i'),
             ])
             ->withQueryString();
 
@@ -72,6 +77,62 @@ class CashService
             'transactions'    => $transactions,
         ];
     }
+
+    public function recordManualTransaction(
+        int $storeId,
+        string $type,
+        float $amount,
+        string $description,
+        int $createdBy,
+        ?string $transactionDate = null
+    ): CashTransaction {
+        $enumType = CashTransactionType::from($type);
+
+        if ($enumType === CashTransactionType::OUT) {
+            $currentBalance = $this->getCurrentBalance($storeId);
+            if ($amount > $currentBalance) {
+                throw ValidationException::withMessages([
+                    'amount' => 'رصيد الخزنة الحالي (' . number_format($currentBalance, 2) . ') لا يكفي لإتمام عملية السحب / المصروفات.',
+                ]);
+            }
+        }
+
+        $refType = $enumType === CashTransactionType::OUT ? 'manual_expense' : 'manual_deposit';
+
+        $transaction = CashTransaction::create([
+            'store_id'         => $storeId,
+            'type'             => $enumType,
+            'amount'           => $amount,
+            'description'      => $description,
+            'reference_type'   => $refType,
+            'transaction_date' => $transactionDate ?: today()->toDateString(),
+            'created_by'       => $createdBy,
+        ]);
+
+        $this->cacheService->invalidateCashBalance($storeId);
+
+        return $transaction;
+    }
+
+    public function deleteManualTransaction(int $storeId, int $transactionId): void
+    {
+        $transaction = CashTransaction::where('store_id', $storeId)
+            ->where('id', $transactionId)
+            ->firstOrFail();
+
+        // السماح بحذف الحركات اليدوية للمصروفات والإيداعات النقدية فقط
+        $allowedRefTypes = ['manual_expense', 'manual_deposit', 'manual_cash', 'cash_expense', 'cash_deposit'];
+        if (!in_array($transaction->reference_type, $allowedRefTypes, true) && !is_null($transaction->reference_type)) {
+            throw ValidationException::withMessages([
+                'transaction' => 'لا يمكن حذف حركات الخزنة المرتبطة بفواتير بيع أو شراء أو سداد عملاء/موردين من هنا.',
+            ]);
+        }
+
+        $transaction->delete();
+
+        $this->cacheService->invalidateCashBalance($storeId);
+    }
+
     public function getCurrentBalance(int $storeId): float
     {
         return $this->cacheService->getCashBalance($storeId);

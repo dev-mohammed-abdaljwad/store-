@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\SuperAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Cash\OpeningBalanceRequest;
+use App\Http\Requests\Api\V1\Cash\StoreCashTransactionRequest;
 use App\Services\CashService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -50,5 +51,34 @@ class CashController extends Controller
                 Auth::user()->getStoreId()
             ),
         ]);
+    }
+
+    public function storeTransaction(StoreCashTransactionRequest $request): JsonResponse
+    {
+        $transaction = $this->cashService->recordManualTransaction(
+            storeId: Auth::user()->getStoreId(),
+            type: $request->type,
+            amount: (float) $request->amount,
+            description: $request->description,
+            createdBy: Auth::id(),
+            transactionDate: $request->transaction_date,
+        );
+
+        return response()->json([
+            'message' => $request->type === 'out'
+                ? 'تم تسجيل المصروف/السحب النقدي بنجاح.'
+                : 'تم تسجيل الإيداع النقدي بنجاح.',
+            'data' => $transaction,
+        ], 201);
+    }
+
+    public function destroyTransaction(int $id): JsonResponse
+    {
+        $this->cashService->deleteManualTransaction(
+            storeId: Auth::user()->getStoreId(),
+            transactionId: $id,
+        );
+
+        return response()->json(['message' => 'تم حذف الحركة النقدية بنجاح.']);
     }
 }
