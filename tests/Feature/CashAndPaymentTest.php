@@ -91,4 +91,53 @@ class CashAndPaymentTest extends TestCase
         $balanceResponse = $this->actingAs($this->owner)->getJson('/api/store/cash/balance');
         $this->assertEquals(44500, $balanceResponse->json('balance'));
     }
+
+    public function test_can_list_cash_transactions_with_filters()
+    {
+        $this->actingAs($this->owner)->postJson('/api/store/cash/transactions', [
+            'type' => 'out',
+            'amount' => 1500,
+            'description' => 'إيجار المحل',
+            'transaction_date' => '2026-12-05',
+        ])->assertStatus(201);
+
+        $this->actingAs($this->owner)->postJson('/api/store/cash/transactions', [
+            'type' => 'in',
+            'amount' => 2500,
+            'description' => 'إيداع رأس مال',
+            'transaction_date' => '2026-12-06',
+        ])->assertStatus(201);
+
+        $response = $this->actingAs($this->owner)->getJson(
+            '/api/store/cash/transactions?type=out&search=إيجار&from_date=2026-12-05&to_date=2026-12-05&per_page=25'
+        );
+
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                'data' => [
+                    'current_page',
+                    'per_page',
+                    'total',
+                    'last_page',
+                    'data' => [
+                        '*' => [
+                            'id',
+                            'type',
+                            'description',
+                            'amount',
+                            'transaction_date',
+                            'reference_type',
+                        ],
+                    ],
+                ],
+                'total_in',
+                'total_out',
+                'net',
+            ]);
+
+        $this->assertEquals(0, $response->json('total_in'));
+        $this->assertEquals(1500, $response->json('total_out'));
+        $this->assertEquals(-1500, $response->json('net'));
+        $this->assertCount(1, $response->json('data.data'));
+    }
 }

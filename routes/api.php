@@ -137,6 +137,7 @@ Route::middleware(['auth:sanctum', 'role:store_owner', 'store.active'])
         Route::post('/cash/opening-balance',          [CashController::class, 'openingBalance']);
         Route::get('/cash/balance',                   [CashController::class, 'currentBalance']);
         Route::get('/cash/daily-report',              [CashController::class, 'dailyReport']);
+        Route::get('/cash/transactions',              [CashController::class, 'indexTransactions']);
         Route::post('/cash/transactions',             [CashController::class, 'storeTransaction']);
         Route::delete('/cash/transactions/{id}',      [CashController::class, 'destroyTransaction']);
 

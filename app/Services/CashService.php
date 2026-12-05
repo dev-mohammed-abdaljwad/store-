@@ -133,6 +133,65 @@ class CashService
         $this->cacheService->invalidateCashBalance($storeId);
     }
 
+    public function getTransactions(
+        int $storeId,
+        ?string $type = null,
+        ?string $search = null,
+        ?string $fromDate = null,
+        ?string $toDate = null,
+        int $perPage = 25
+    ): array {
+        $baseQuery = DB::table('cash_transactions')
+            ->where('store_id', $storeId)
+            ->when(
+                $type !== null && $type !== '',
+                fn ($q) => $q->where('type', $type),
+                fn ($q) => $q->whereIn('type', [CashTransactionType::IN->value, CashTransactionType::OUT->value])
+            )
+            ->when(
+                $search !== null && $search !== '',
+                fn ($q) => $q->where('description', 'like', '%' . $search . '%')
+            )
+            ->when(
+                $fromDate !== null && $fromDate !== '',
+                fn ($q) => $q->whereDate('transaction_date', '>=', $fromDate)
+            )
+            ->when(
+                $toDate !== null && $toDate !== '',
+                fn ($q) => $q->whereDate('transaction_date', '<=', $toDate)
+            );
+
+        $totals = (clone $baseQuery)
+            ->selectRaw("COALESCE(SUM(CASE WHEN type = 'in' THEN amount ELSE 0 END), 0) as total_in")
+            ->selectRaw("COALESCE(SUM(CASE WHEN type = 'out' THEN amount ELSE 0 END), 0) as total_out")
+            ->first();
+
+        $totalIn = round((float) ($totals->total_in ?? 0), 2);
+        $totalOut = round((float) ($totals->total_out ?? 0), 2);
+
+        $transactions = (clone $baseQuery)
+            ->select(['id', 'type', 'description', 'amount', 'transaction_date', 'reference_type'])
+            ->orderByDesc('transaction_date')
+            ->orderByDesc('id')
+            ->paginate($perPage)
+            ->through(fn ($t) => [
+                'id'               => (int) $t->id,
+                'type'             => $t->type,
+                'description'      => $t->description,
+                'amount'           => (float) $t->amount,
+                'transaction_date' => $t->transaction_date,
+                'reference_type'   => $t->reference_type,
+            ])
+            ->withQueryString();
+
+        return [
+            'data'      => $transactions,
+            'total_in'  => $totalIn,
+            'total_out' => $totalOut,
+            'net'       => round($totalIn - $totalOut, 2),
+        ];
+    }
+
     public function getCurrentBalance(int $storeId): float
     {
         return $this->cacheService->getCashBalance($storeId);

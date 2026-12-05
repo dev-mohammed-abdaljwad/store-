@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\SuperAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Cash\ListCashTransactionsRequest;
 use App\Http\Requests\Api\V1\Cash\OpeningBalanceRequest;
 use App\Http\Requests\Api\V1\Cash\StoreCashTransactionRequest;
 use App\Services\CashService;
@@ -51,6 +52,22 @@ class CashController extends Controller
                 Auth::user()->getStoreId()
             ),
         ]);
+    }
+
+    public function indexTransactions(ListCashTransactionsRequest $request): JsonResponse
+    {
+        $perPage = $this->resolvePerPage($request, 25);
+
+        $result = $this->cashService->getTransactions(
+            storeId: Auth::user()->getStoreId(),
+            type: $request->validated('type'),
+            search: $request->validated('search'),
+            fromDate: $request->validated('from_date'),
+            toDate: $request->validated('to_date'),
+            perPage: $perPage,
+        );
+
+        return response()->json($result);
     }
 
     public function storeTransaction(StoreCashTransactionRequest $request): JsonResponse
